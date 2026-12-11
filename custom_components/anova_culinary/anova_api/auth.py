@@ -34,9 +34,10 @@ REFRESH_MARGIN = 300
 
 @dataclass
 class AnovaSignIn:
-    """A signed-in account: its Firebase user id and refresh token."""
+    """A signed-in account: its Firebase user id, email and refresh token."""
 
     user_id: str
+    email: str
     refresh_token: str
 
 
@@ -60,7 +61,7 @@ class AnovaAuth:
     async def login(cls, session: aiohttp.ClientSession, email: str, password: str) -> AnovaSignIn:
         """Sign in with an Anova account's email and password."""
         data = await _post(session, IDENTITY_URL, json={"email": email, "password": password, "returnSecureToken": True})
-        return AnovaSignIn(user_id=data["localId"], refresh_token=data["refreshToken"])
+        return AnovaSignIn(user_id=data["localId"], email=data["email"], refresh_token=data["refreshToken"])
 
     async def get_valid_token(self) -> str:
         """The current ID token, refreshed when it's about to expire."""

@@ -21,7 +21,7 @@ class SignInSession:
         if self.status != 200:
             return FakeResponse(self.status, {"error": {"message": "INVALID_LOGIN_CREDENTIALS"}})
         if "signInWithPassword" in url:
-            return FakeResponse(200, {"localId": "user-1", "refreshToken": "refresh-1", "idToken": "id-1", "expiresIn": "3600"})
+            return FakeResponse(200, {"localId": "user-1", "email": "me@example.com", "refreshToken": "refresh-1", "idToken": "id-1", "expiresIn": "3600"})
         return FakeResponse(200, {"id_token": "id-2", "refresh_token": "refresh-2", "expires_in": "3600", "user_id": "user-1"})
 
 
@@ -29,7 +29,7 @@ async def test_login_like_the_app() -> None:
     """Sign-in uses the Oven app's API key and Android headers."""
     session = SignInSession()
     sign_in = await AnovaAuth.login(session, "me@example.com", "secret")
-    assert (sign_in.user_id, sign_in.refresh_token) == ("user-1", "refresh-1")
+    assert (sign_in.user_id, sign_in.email, sign_in.refresh_token) == ("user-1", "me@example.com", "refresh-1")
     post = session.posts[0]
     assert post["url"].endswith(f"key={ANOVA_API_KEY}")
     assert post["headers"] == ANOVA_HEADERS

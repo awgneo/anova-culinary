@@ -46,15 +46,20 @@ class AnovaConfigFlow(ConfigFlow, domain=DOMAIN):
         return await self.async_step_reauth_confirm()
 
     async def async_step_reauth_confirm(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        """Sign in again with the same account."""
+        """Sign in again with the same account: its user id, or its email when Anova gave the account a new
+        user id (the entry then follows the new one)."""
         errors: dict[str, str] = {}
         if user_input is not None:
             sign_in = await self._sign_in(user_input, errors)
             if sign_in is not None:
+                entry = self._get_reauth_entry()
                 await self.async_set_unique_id(sign_in.user_id)
-                self._abort_if_unique_id_mismatch(reason="wrong_account")
+                if sign_in.user_id != entry.unique_id:
+                    if sign_in.email.casefold() != entry.title.casefold():
+                        return self.async_abort(reason="wrong_account")
+                    self._abort_if_unique_id_configured()
                 return self.async_update_reload_and_abort(
-                    self._get_reauth_entry(), data_updates={CONF_TOKEN: sign_in.refresh_token}
+                    entry, unique_id=sign_in.user_id, data_updates={CONF_TOKEN: sign_in.refresh_token}
                 )
         return self.async_show_form(step_id="reauth_confirm", data_schema=STEP_USER_DATA_SCHEMA, errors=errors)
 
